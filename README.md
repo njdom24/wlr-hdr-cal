@@ -6,7 +6,7 @@ Tool to calibrate and adjust the brightness of HDR outputs for compositors imple
 - **EOTF Curve Shaper**: Applies custom PQ gamma ramps to fine-tune the HDR brightness curve, allowing you to manipulate how bright specific nits levels are rendered.
 - **HDR Detection**: Automatically enables/disables when an output enters/leaves HDR mode. (e.g. `swaymsg output DP-1 hdr {on/off}` in Sway)
 - **TOML Configuration**: Easy-to-use configuration file for mapping specific monitors by name, applying simple brightness multipliers like KDE Plasma's calibration tool, or setting up complex piecewise-linear LUTs.
-- **Blue light filter**: Night light integration lifted from [wlsunset](https://sr.ht/~kennylevinsen/wlsunset/), since the [wlr gamma control](https://wayland.app/protocols/wlr-gamma-control-unstable-v1) protocol only supports one client at a time, blue light filters can't be used at the same time. Handles HDR displays to look similar to SDR.
+- **Blue Light Filter**: Night light integration lifted from [wlsunset](https://sr.ht/~kennylevinsen/wlsunset/), since the [wlr gamma control](https://wayland.app/protocols/wlr-gamma-control-unstable-v1) protocol only supports one client at a time, blue light filters can't be used at the same time. Handles HDR displays to look similar to SDR.
 
 ## Dependencies
 - `wlr-protocols`
@@ -21,7 +21,27 @@ You can build the project using Meson:
 meson setup build
 ninja -C build
 ```
-*Nix users: You can use `nix-shell` to enter an environment with the necessary build dependencies. Supports `direnv` to ease development / testing*
+*Nix users: You can use `nix run .#wlr-hdr-cal` quickly run the app. Supports `direnv` to ease development / testing.*
+
+## Installation
+
+### Nix
+
+Add to your `flake.nix`:
+```nix
+inputs = {
+  wlr-hdr-cal = {
+    url = "github:njdom24/wlr-hdr-cal";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+}
+```
+and add to your packages:
+```nix
+packages = with pkgs; [
+  inputs.wlr-hdr-cal.packages.${pkgs.stdenv.hostPlatform.system}.default
+]
+```
 
 ## Configuration
 The config is a TOML file read from `~/.config/wlr-hdr-cal/config`.
