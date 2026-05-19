@@ -35,13 +35,6 @@
               tomlc17
               dbus
             ];
-
-            installPhase = ''
-              runHook preInstall
-              mkdir -p $out/bin
-              cp main $out/bin/wlr-hdr-cal
-              runHook postInstall
-            '';
           };
           default = self.packages.${system}.wlr-hdr-cal;
         }
