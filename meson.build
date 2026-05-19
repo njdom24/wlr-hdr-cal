@@ -43,6 +43,7 @@ color_management = wl_mod.scan_xml(color_management_xml)
 
 dbus_dep = dependency('dbus-1')
 
-executable('main', src, gamma, output_management, color_management,
+executable('wlr-hdr-cal', src, gamma, output_management, color_management,
   dependencies: [wl_dep, toml_dep, dbus_dep, meson.get_compiler('c').find_library('m')],
-  c_args: ['-O2'])
+  c_args: ['-O2'],
+  install: true)
