@@ -8,45 +8,111 @@
 #include "outputs.h"
 
 DBusHandlerResult handle_message(DBusConnection *conn, DBusMessage *msg, void *user_data) {
-    if (dbus_message_is_method_call(msg, "org.WlrHdrCal", "GetTemperature")) {
-        DBusMessage *reply = dbus_message_new_method_return(msg);
+    if (dbus_message_is_method_call(msg, "org.freedesktop.DBus.Properties", "Get")) {
+        DBusMessageIter iter;
+        if (!dbus_message_iter_init(msg, &iter) || dbus_message_iter_get_arg_type(&iter) != DBUS_TYPE_STRING)
+            return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
 
-        dbus_message_append_args(reply, DBUS_TYPE_UINT32, &bluelight_temperature, DBUS_TYPE_INVALID);
+        const char *iface;
+        dbus_message_iter_get_basic(&iter, &iface);
+        dbus_message_iter_next(&iter);
+        
+        if (dbus_message_iter_get_arg_type(&iter) != DBUS_TYPE_STRING)
+            return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
 
-        dbus_connection_send(conn, reply, NULL);
-        dbus_connection_flush(conn);
+        const char *prop;
+        dbus_message_iter_get_basic(&iter, &prop);
 
-        dbus_message_unref(reply);
+        if (strcmp(iface, "org.WlrHdrCal") == 0 && strcmp(prop, "Temperature") == 0) {
+            DBusMessage *reply = dbus_message_new_method_return(msg);
+            DBusMessageIter reply_iter, var_iter;
+            dbus_message_iter_init_append(reply, &reply_iter);
+            dbus_message_iter_open_container(&reply_iter, DBUS_TYPE_VARIANT, "u", &var_iter);
+            dbus_message_iter_append_basic(&var_iter, DBUS_TYPE_UINT32, &bluelight_temperature);
+            dbus_message_iter_close_container(&reply_iter, &var_iter);
 
-        printf("GetTemperature -> %u\n", bluelight_temperature);
-        return DBUS_HANDLER_RESULT_HANDLED;
-    }
+            dbus_connection_send(conn, reply, NULL);
+            dbus_connection_flush(conn);
+            dbus_message_unref(reply);
 
-    if (dbus_message_is_method_call(msg, "org.WlrHdrCal", "SetTemperature")) {
-        DBusError err;
-        dbus_error_init(&err);
-
-        uint32_t new_temperature = 0;
-
-        if (!dbus_message_get_args(msg, &err, DBUS_TYPE_UINT32, &new_temperature, DBUS_TYPE_INVALID)) {
-            fprintf(stderr, "Failed to parse args: %s\n", err.message);
-            dbus_error_free(&err);
-
+            printf("GetProperty Temperature: %u\n", bluelight_temperature);
             return DBUS_HANDLER_RESULT_HANDLED;
         }
+    } else if (dbus_message_is_method_call(msg, "org.freedesktop.DBus.Properties", "Set")) {
+        DBusMessageIter iter;
+        if (!dbus_message_iter_init(msg, &iter) || dbus_message_iter_get_arg_type(&iter) != DBUS_TYPE_STRING)
+            return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
 
-        bluelight_temperature = new_temperature;
-        refresh_all_outputs();
+        const char *iface;
+        dbus_message_iter_get_basic(&iter, &iface);
+        dbus_message_iter_next(&iter);
 
-        DBusMessage *reply = dbus_message_new_method_return(msg);
+        if (dbus_message_iter_get_arg_type(&iter) != DBUS_TYPE_STRING) {
+            return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
+        }
 
-        dbus_connection_send(conn, reply, NULL);
-        dbus_connection_flush(conn);
+        const char *prop;
+        dbus_message_iter_get_basic(&iter, &prop);
+        dbus_message_iter_next(&iter);
 
-        dbus_message_unref(reply);
+        if (dbus_message_iter_get_arg_type(&iter) != DBUS_TYPE_VARIANT) {
+            return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
+        }
 
-        printf("SetTemperature <- %u\n", bluelight_temperature);
-        return DBUS_HANDLER_RESULT_HANDLED;
+        DBusMessageIter var_iter;
+        dbus_message_iter_recurse(&iter, &var_iter);
+
+        if (strcmp(iface, "org.WlrHdrCal") == 0 && strcmp(prop, "Temperature") == 0) {
+            if (dbus_message_iter_get_arg_type(&var_iter) == DBUS_TYPE_UINT32) {
+                uint32_t new_temperature;
+                dbus_message_iter_get_basic(&var_iter, &new_temperature);
+                bluelight_temperature = new_temperature;
+                refresh_all_outputs();
+
+                DBusMessage *reply = dbus_message_new_method_return(msg);
+                dbus_connection_send(conn, reply, NULL);
+                dbus_connection_flush(conn);
+                dbus_message_unref(reply);
+
+                printf("SetProperty Temperature <- %u\n", bluelight_temperature);
+                return DBUS_HANDLER_RESULT_HANDLED;
+            } else {
+                DBusMessage *reply = dbus_message_new_error(msg, DBUS_ERROR_INVALID_ARGS, "Expected uint32");
+                dbus_connection_send(conn, reply, NULL);
+                dbus_connection_flush(conn);
+                dbus_message_unref(reply);
+                return DBUS_HANDLER_RESULT_HANDLED;
+            }
+        }
+    } else if (dbus_message_is_method_call(msg, "org.freedesktop.DBus.Properties", "GetAll")) {
+        DBusMessageIter iter;
+        if (!dbus_message_iter_init(msg, &iter) || dbus_message_iter_get_arg_type(&iter) != DBUS_TYPE_STRING) {
+            return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
+        }
+
+        const char *iface;
+        dbus_message_iter_get_basic(&iter, &iface);
+
+        if (strcmp(iface, "org.WlrHdrCal") == 0) {
+            DBusMessage *reply = dbus_message_new_method_return(msg);
+            DBusMessageIter reply_iter, dict_iter, dict_entry_iter, var_iter;
+
+            dbus_message_iter_init_append(reply, &reply_iter);
+            dbus_message_iter_open_container(&reply_iter, DBUS_TYPE_ARRAY, "{sv}", &dict_iter);
+            dbus_message_iter_open_container(&dict_iter, DBUS_TYPE_DICT_ENTRY, NULL, &dict_entry_iter);
+            const char *prop_name = "Temperature";
+            dbus_message_iter_append_basic(&dict_entry_iter, DBUS_TYPE_STRING, &prop_name);
+            dbus_message_iter_open_container(&dict_entry_iter, DBUS_TYPE_VARIANT, "u", &var_iter);
+            dbus_message_iter_append_basic(&var_iter, DBUS_TYPE_UINT32, &bluelight_temperature);
+            dbus_message_iter_close_container(&dict_entry_iter, &var_iter);
+            dbus_message_iter_close_container(&dict_iter, &dict_entry_iter);
+            dbus_message_iter_close_container(&reply_iter, &dict_iter);
+
+            dbus_connection_send(conn, reply, NULL);
+            dbus_connection_flush(conn);
+            dbus_message_unref(reply);
+            return DBUS_HANDLER_RESULT_HANDLED;
+        }
     }
 
     return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
