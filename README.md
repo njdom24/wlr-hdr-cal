@@ -23,6 +23,26 @@ ninja -C build
 ```
 *Nix users: You can use `nix run .#wlr-hdr-cal` quickly run the app. Supports `direnv` to ease development / testing.*
 
+## Installation
+
+### Nix
+
+Add to your `flake.nix`:
+```nix
+inputs = {
+  wlr-hdr-cal = {
+    url = "github:njdom24/wlr-hdr-cal";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+}
+```
+and add to your packages:
+```nix
+packages = with pkgs; [
+  inputs.wlr-hdr-cal.packages.${pkgs.stdenv.hostPlatform.system}.default
+]
+```
+
 ## Configuration
 The config is a TOML file read from `~/.config/wlr-hdr-cal/config`.
 
