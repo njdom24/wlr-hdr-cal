@@ -21,7 +21,7 @@ You can build the project using Meson:
 meson setup build
 ninja -C build
 ```
-*Nix users: You can use `nix-shell` to enter an environment with the necessary build dependencies. Supports `direnv` to ease development / testing*
+*Nix users: You can use `nix run .#wlr-hdr-cal` quickly run the app. Supports `direnv` to ease development / testing.*
 
 ## Configuration
 The config is a TOML file read from `~/.config/wlr-hdr-cal/config`.
