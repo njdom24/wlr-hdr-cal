@@ -6,6 +6,7 @@ Tool to calibrate and adjust the brightness of HDR outputs for compositors imple
 - **EOTF Curve Shaper**: Applies custom PQ gamma ramps to fine-tune the HDR brightness curve, allowing you to manipulate how bright specific nits levels are rendered.
 - **HDR Detection**: Automatically enables/disables when an output enters/leaves HDR mode. (e.g. `swaymsg output DP-1 hdr {on/off}` in Sway)
 - **TOML Configuration**: Easy-to-use configuration file for mapping specific monitors by name, applying simple brightness multipliers like KDE Plasma's calibration tool, or setting up complex piecewise-linear LUTs.
+- **Blue light filter**: Night light integration lifted from [wlsunset](https://sr.ht/~kennylevinsen/wlsunset/), since the [wlr gamma control](https://wayland.app/protocols/wlr-gamma-control-unstable-v1) protocol only supports one client at a time, blue light filters can't be used at the same time. Handles HDR displays to look similar to SDR.
 
 ## Dependencies
 - `wlr-protocols`
@@ -63,3 +64,7 @@ values = [
   - The first coordinate (`input_nits`) must be strictly increasing across the array.
   - The ends of the curve are automatically clamped to `0` and `10000`.
   - If a `multiplier` is also defined, the defined `output_nits` will be multiplied..
+
+### Blue Light Filter
+- **Get:** `busctl --user get-property org.WlrHdrCal / org.WlrHdrCal Temperature`
+- **Set:** `busctl --user set-property org.WlrHdrCal / org.WlrHdrCal Temperature u 3800`
