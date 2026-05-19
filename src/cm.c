@@ -10,6 +10,7 @@
 #include "outputs.h"
 #include "color-management-v1-client-protocol.h"
 #include "wlr-gamma-control-unstable-v1-client-protocol.h"
+#include "bluelight.h"
 
 // --- HDR10 PQ Mapping ---
 // Reference: https://www.itu.int/rec/R-REC-BT.2100/en
@@ -25,6 +26,14 @@ static double nits_to_pq(double nits) {
     double normalized = nits / PQ_MAX;
     double powered = pow(normalized, M1);
     return pow((C1 + C2 * powered) / (1.0 + C3 * powered), M2);
+}
+
+// EOTF: PQ signal [0..1] -> nits
+static double pq_to_nits(double pq) {
+    double powered = pow(pq, 1.0 / M2);
+    double num = fmax(powered - C1, 0.0);
+    double den = C2 - C3 * powered;
+    return PQ_MAX * pow(num / den, 1.0 / M1);
 }
 
 // Idea: Say gamma ramp size is 4096. From an input nits value, we want to figure out where it belongs in the gamma ramp. For example, 0.5 in PQ should be at index 2048 in the ramp.
@@ -131,12 +140,30 @@ void apply_gamma_ramp(output_info *o) {
     ramp[o->gamma_size * 2 - 1]     = UINT16_MAX;  // green
     ramp[o->gamma_size * 3 - 1]     = UINT16_MAX;  // blue
 
-    munmap(ramp, size);
+    // Apply blue light filter if specified
+    if (bluelight_temperature != 6500) {
+        bluelight_rgb gamma_rgb = bluelight_temp_to_rgb(bluelight_temperature);
+        // De-gamma the multipliers to linear
+        double r_linear = pow(gamma_rgb.r, 2.2);
+        double g_linear = pow(gamma_rgb.g, 2.2);
+        double b_linear = pow(gamma_rgb.b, 2.2);
 
+        for (int i = 0; i < o->gamma_size; i++) {
+            uint32_t r_idx = i;
+            uint32_t g_idx = o->gamma_size + i;
+            uint32_t b_idx = 2 * o->gamma_size + i;
+
+            ramp[r_idx] = (uint16_t)(nits_to_pq(pq_to_nits((double)ramp[r_idx] / UINT16_MAX) * r_linear) * UINT16_MAX);
+            ramp[g_idx] = (uint16_t)(nits_to_pq(pq_to_nits((double)ramp[g_idx] / UINT16_MAX) * g_linear) * UINT16_MAX);
+            ramp[b_idx] = (uint16_t)(nits_to_pq(pq_to_nits((double)ramp[b_idx] / UINT16_MAX) * b_linear) * UINT16_MAX);
+        }
+    }
+
+    munmap(ramp, size);
     zwlr_gamma_control_v1_set_gamma(o->gamma_control, fd);
 }
 
-void unset_gamma_ramp(output_info *o) {
+void apply_blue_light_filter_sdr(output_info *o) {
     if(o->gamma_control == NULL) {
         fprintf(stderr, "failed to acquire gamma control for %s.\n", o->con_name);
         return;
@@ -150,11 +177,24 @@ void unset_gamma_ramp(output_info *o) {
     }
     uint16_t *ramp = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
 
-    for(int i = 0; i < o->gamma_size; i++) {
-        uint16_t v = (uint16_t)((double)i / (o->gamma_size - 1) * UINT16_MAX);
-        ramp[i]                     = v;  // red
-        ramp[o->gamma_size + i]     = v;  // green
-        ramp[o->gamma_size * 2 + i] = v;  // blue
+    if (bluelight_temperature != 6500) {
+        bluelight_rgb gamma_rgb = bluelight_temp_to_rgb(bluelight_temperature);
+        for(int i = 0; i < o->gamma_size; i++) {
+            uint16_t v = (uint16_t)((double)i / (o->gamma_size - 1) * UINT16_MAX);
+
+            ramp[i]                     = (uint16_t)(v * gamma_rgb.r);
+            ramp[o->gamma_size + i]     = (uint16_t)(v * gamma_rgb.g);
+            ramp[o->gamma_size * 2 + i] = (uint16_t)(v * gamma_rgb.b);
+        }
+    }
+    else {
+        // Reset gamma table
+        for(int i = 0; i < o->gamma_size; i++) {
+            uint16_t v = (uint16_t)((double)i / (o->gamma_size - 1) * UINT16_MAX);
+            ramp[i]                     = v;  // red
+            ramp[o->gamma_size + i]     = v;  // green
+            ramp[o->gamma_size * 2 + i] = v;  // blue
+        }
     }
 
     munmap(ramp, size);
@@ -181,7 +221,7 @@ static void info_done(void *data, struct wp_image_description_info_v1 *info) {
     if(o->is_hdr) {
         apply_gamma_ramp(o);
     } else {
-        unset_gamma_ramp(o);
+        apply_blue_light_filter_sdr(o);
     }
 }
 
