@@ -15,6 +15,7 @@ typedef struct {
     // Color management state
     struct wp_color_management_output_v1  *cm_output;
     struct wp_image_description_v1        *image_desc;
+    struct wp_image_description_info_v1   *image_info;
 
     int is_hdr;
     int tf_named; // Supercedes luminance heuristic
