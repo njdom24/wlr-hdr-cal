@@ -196,6 +196,11 @@ int main(void) {
     }
 
     DBusConnection *conn = setup_dbus();
+    if (!conn) {
+        fprintf(stderr, "Failed to initialize DBus. Is another instance already running?\n");
+        wl_display_disconnect(display);
+        return 1;
+    }
 
     int running = 1;
 
