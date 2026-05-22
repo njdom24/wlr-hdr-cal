@@ -122,15 +122,25 @@ static void registry_global_remove(void *data, struct wl_registry *registry, uin
     for (int i = 0; i < output_count; i++) {
         if (outputs[i].active && outputs[i].global_name == name) {
             output_info *info = &outputs[i];
-            if (info->gamma_control) zwlr_gamma_control_v1_destroy(info->gamma_control);
-            if (info->cm_output) wp_color_management_output_v1_destroy(info->cm_output);
-            if (info->image_desc) wp_image_description_v1_destroy(info->image_desc);
+            if (info->gamma_control) {
+                zwlr_gamma_control_v1_destroy(info->gamma_control);
+                info->gamma_control = NULL;
+            }
+            if (info->cm_output) {
+                wp_color_management_output_v1_destroy(info->cm_output);
+                info->cm_output = NULL;
+            }
+            if (info->image_desc) {
+                wp_image_description_v1_destroy(info->image_desc);
+                info->image_desc = NULL;
+            }
             if (info->output) {
                 if (wl_proxy_get_version((struct wl_proxy *)info->output) >= 3) {
                     wl_output_release(info->output);
                 } else {
                     wl_output_destroy(info->output);
                 }
+                info->output = NULL;
             }
             info->active = 0;
             break;
