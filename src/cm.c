@@ -269,6 +269,7 @@ static void image_desc_ready(void *data, struct wp_image_description_v1 *desc, u
     fprintf(stderr, "image description ready\n");
     output_info *o = data;
     struct wp_image_description_info_v1 *info = wp_image_description_v1_get_information(desc);
+    o->image_info = info;
     wp_image_description_info_v1_add_listener(info, &info_listener, o);
 }
 
@@ -276,6 +277,7 @@ static void image_desc_ready2(void *data, struct wp_image_description_v1 *desc, 
     fprintf(stderr, "image description ready2\n");
     output_info *o = data;
     struct wp_image_description_info_v1 *info = wp_image_description_v1_get_information(desc);
+    o->image_info = info;
     wp_image_description_info_v1_add_listener(info, &info_listener, o);
 }
 
@@ -287,6 +289,10 @@ static const struct wp_image_description_v1_listener image_desc_listener = {
 
 // Set up "getter" for current TF
 static void fetch_image_description(output_info *o) {
+    if (o->image_info) {
+        wp_image_description_info_v1_destroy(o->image_info);
+        o->image_info = NULL;
+    }
     if (o->image_desc) {
         wp_image_description_v1_destroy(o->image_desc);
         o->image_desc = NULL;

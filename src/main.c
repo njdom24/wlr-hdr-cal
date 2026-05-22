@@ -130,6 +130,10 @@ static void registry_global_remove(void *data, struct wl_registry *registry, uin
                 wp_color_management_output_v1_destroy(info->cm_output);
                 info->cm_output = NULL;
             }
+            if (info->image_info) {
+                wp_image_description_info_v1_destroy(info->image_info);
+                info->image_info = NULL;
+            }
             if (info->image_desc) {
                 wp_image_description_v1_destroy(info->image_desc);
                 info->image_desc = NULL;
