@@ -20,7 +20,14 @@ static void head_name(void *data, struct zwlr_output_head_v1 *head, const char *
 
 static void head_description(void *data, struct zwlr_output_head_v1 *head, const char *description) {}
 static void head_physical_size(void *data, struct zwlr_output_head_v1 *head, int32_t w, int32_t h) {}
-static void head_mode(void *data, struct zwlr_output_head_v1 *head, struct zwlr_output_mode_v1 *mode) {}
+static void head_mode(void *data, struct zwlr_output_head_v1 *head, struct zwlr_output_mode_v1 *mode) {
+    head_state *hs = data;
+    if (hs->mode_count >= hs->mode_capacity) {
+        hs->mode_capacity = hs->mode_capacity ? hs->mode_capacity * 2 : 16;
+        hs->modes = realloc(hs->modes, hs->mode_capacity * sizeof(struct zwlr_output_mode_v1 *));
+    }
+    hs->modes[hs->mode_count++] = mode;
+}
 static void head_enabled(void *data, struct zwlr_output_head_v1 *head, int32_t enabled) {
     head_state *hs = data;
     hs->enabled = enabled;
@@ -41,17 +48,36 @@ static void head_model(void *data, struct zwlr_output_head_v1 *head, const char 
 static void head_serial_number(void *data, struct zwlr_output_head_v1 *head, const char *serial) {}
 static void head_adaptive_sync(void *data, struct zwlr_output_head_v1 *head, uint32_t state) {}
 
+static void free_head_state(head_state *hs) {
+    if (!hs) return;
+    free(hs->name);
+    free(hs->make);
+    free(hs->model);
+    for (int i = 0; i < hs->mode_count; i++) {
+        if (wl_proxy_get_version((struct wl_proxy *)hs->modes[i]) >= 3) {
+            zwlr_output_mode_v1_release(hs->modes[i]);
+        } else {
+            zwlr_output_mode_v1_destroy(hs->modes[i]);
+        }
+    }
+    free(hs->modes);
+    if (hs->head) {
+        if (wl_proxy_get_version((struct wl_proxy *)hs->head) >= 3) {
+            zwlr_output_head_v1_release(hs->head);
+        } else {
+            zwlr_output_head_v1_destroy(hs->head);
+        }
+    }
+    free(hs);
+}
+
 static void head_finished(void *data, struct zwlr_output_head_v1 *head) {
     head_state *hs = data;
     printf("[-] Output disconnected: %s\n", hs->name ? hs->name : "(unknown)");
     if (hs->index >= 0 && hs->index < 16) {
         heads[hs->index] = NULL;
     }
-    free(hs->name);
-    free(hs->make);
-    free(hs->model);
-    free(hs);
-    zwlr_output_head_v1_destroy(head);
+    free_head_state(hs);
 }
 
 static const struct zwlr_output_head_v1_listener head_listener = {
@@ -76,6 +102,7 @@ static const struct zwlr_output_head_v1_listener head_listener = {
 static void manager_head(void *data, struct zwlr_output_manager_v1 *mgr, struct zwlr_output_head_v1 *head) {
     head_state *hs = calloc(1, sizeof(*hs));
     hs->index = -1;
+    hs->head = head;
     for (int i = 0; i < head_count; i++) {
         if (heads[i] == NULL) {
             hs->index = i;
@@ -103,10 +130,7 @@ void free_outputs(void) {
     for (int i = 0; i < 16; i++) {
         head_state *hs = heads[i];
         if (hs) {
-            free(hs->name);
-            free(hs->make);
-            free(hs->model);
-            free(hs);
+            free_head_state(hs);
             heads[i] = NULL;
         }
     }
