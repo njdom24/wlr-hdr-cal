@@ -99,11 +99,22 @@ static void manager_done(void *data, struct zwlr_output_manager_v1 *mgr, uint32_
     // All head events have been delivered
 }
 
+void free_outputs(void) {
+    for (int i = 0; i < 16; i++) {
+        head_state *hs = heads[i];
+        if (hs) {
+            free(hs->name);
+            free(hs->make);
+            free(hs->model);
+            free(hs);
+            heads[i] = NULL;
+        }
+    }
+}
+
 static void manager_finished(void *data, struct zwlr_output_manager_v1 *mgr) {
     fprintf(stderr, "manager_finished: Compositor shutting down?\n");
-    for(int i = 0; i < head_count; i++) {
-        free(heads[i]);
-    }
+    free_outputs();
 }
 
 const struct zwlr_output_manager_v1_listener manager_listener = {

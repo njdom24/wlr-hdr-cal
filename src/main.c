@@ -261,6 +261,7 @@ int main(void) {
         if (fds[1].revents & POLLIN)
             dbus_connection_read_write_dispatch(conn, 0);
     }
+    free_outputs();
 
     config_free(cfg);
     wl_display_disconnect(display);

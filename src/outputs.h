@@ -36,5 +36,6 @@ extern int output_count;
 
 head_state* get_head_state(char *name);
 void refresh_all_outputs(void);
+void free_outputs(void);
 
 #endif
