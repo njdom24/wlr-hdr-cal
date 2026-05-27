@@ -264,6 +264,7 @@ int main(void) {
     free_outputs();
 
     config_free(cfg);
+    dbus_connection_unref(conn);
     wl_display_disconnect(display);
     return 0;
 }
