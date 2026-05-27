@@ -261,6 +261,18 @@ int main(void) {
         if (fds[1].revents & POLLIN)
             dbus_connection_read_write_dispatch(conn, 0);
     }
+
+    for (int i = 0; i < output_count; i++) {
+        if (outputs[i].active) {
+            registry_global_remove(NULL, registry, outputs[i].global_name);
+        }
+    }
+
+    if (output_manager) zwlr_output_manager_v1_destroy(output_manager);
+    if (gamma_manager) zwlr_gamma_control_manager_v1_destroy(gamma_manager);
+    if (color_manager) wp_color_manager_v1_destroy(color_manager);
+    if (registry) wl_registry_destroy(registry);
+
     free_outputs();
 
     config_free(cfg);
