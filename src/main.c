@@ -4,6 +4,7 @@
 #include <poll.h>
 #include <stdio.h>
 #include <string.h>
+#include <signal.h>
 #include "config.h"
 #include "cm.h"
 #include "dbus.h"
@@ -153,6 +154,13 @@ static void registry_global_remove(void *data, struct wl_registry *registry, uin
 }
 
 // Intro to Wayland from https://drewdevault.com/blog/Introduction-to-Wayland/
+
+volatile sig_atomic_t running = 1;
+
+static void handle_signal(int sig) {
+    running = 0;
+}
+
 int main(void) {
     // Read from config file
     config_sz = config_read(&cfg);
@@ -216,7 +224,8 @@ int main(void) {
         return 1;
     }
 
-    int running = 1;
+    signal(SIGINT, handle_signal);
+    signal(SIGTERM, handle_signal);
 
     // Poll both Wayland and D-Bus events
     while (running) {
@@ -262,7 +271,21 @@ int main(void) {
             dbus_connection_read_write_dispatch(conn, 0);
     }
 
+    for (int i = 0; i < output_count; i++) {
+        if (outputs[i].active) {
+            registry_global_remove(NULL, registry, outputs[i].global_name);
+        }
+    }
+
+    if (output_manager) zwlr_output_manager_v1_destroy(output_manager);
+    if (gamma_manager) zwlr_gamma_control_manager_v1_destroy(gamma_manager);
+    if (color_manager) wp_color_manager_v1_destroy(color_manager);
+    if (registry) wl_registry_destroy(registry);
+
+    free_outputs();
+
     config_free(cfg);
+    dbus_connection_unref(conn);
     wl_display_disconnect(display);
     return 0;
 }

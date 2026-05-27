@@ -163,7 +163,11 @@ int config_read(output_config **out) {
 }
 
 void config_free(output_config *out) {
-    free(out->input_nits);
-    free(out->output_nits);
-    free(out);
+    if (out && config_sz > 0) {
+        for (int i = 0; i < config_sz; i++) {
+            free(out[i].input_nits);
+            free(out[i].output_nits);
+        }
+        free(out);
+    }
 }
