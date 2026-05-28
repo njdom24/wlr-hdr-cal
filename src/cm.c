@@ -83,9 +83,13 @@ void apply_gamma_ramp(output_info *o) {
         }
     }
 
+    double default_input_nits[2] = {0.0, 10000.0};
+    double default_output_nits[2] = {0.0, 10000.0};
+
     if(lut_len <= 0) {
-        fprintf(stderr, "Output %s not configured.\n", o->con_name);
-        return;
+        lut_len = 2;
+        input_nits = default_input_nits;
+        output_nits = default_output_nits;
     }
 
     size_t size = sizeof(uint16_t) * o->gamma_size * 3;
