@@ -6,6 +6,7 @@
 #include "bluelight.h"
 #include "cm.h"
 #include "outputs.h"
+#include "config.h"
 
 DBusHandlerResult handle_message(DBusConnection *conn, DBusMessage *msg, void *user_data) {
     if (dbus_message_is_method_call(msg, "org.freedesktop.DBus.Properties", "Get")) {
@@ -113,6 +114,27 @@ DBusHandlerResult handle_message(DBusConnection *conn, DBusMessage *msg, void *u
             dbus_message_unref(reply);
             return DBUS_HANDLER_RESULT_HANDLED;
         }
+    } else if (dbus_message_is_method_call(msg, "org.WlrHdrCal", "ReloadConfig")) {
+        output_config *new_cfg = NULL;
+        int new_sz = config_read(&new_cfg);
+        if (new_sz < 0) {
+            fprintf(stderr, "Failed to reload config\n");
+            DBusMessage *reply = dbus_message_new_error(msg, DBUS_ERROR_FAILED, "Failed to read config file");
+            dbus_connection_send(conn, reply, NULL);
+            dbus_connection_flush(conn);
+            dbus_message_unref(reply);
+        } else {
+            config_free(cfg);
+            cfg = new_cfg;
+            config_sz = new_sz;
+            printf("Config reloaded\n");
+            refresh_all_outputs();
+            DBusMessage *reply = dbus_message_new_method_return(msg);
+            dbus_connection_send(conn, reply, NULL);
+            dbus_connection_flush(conn);
+            dbus_message_unref(reply);
+        }
+        return DBUS_HANDLER_RESULT_HANDLED;
     }
 
     return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;

@@ -85,6 +85,12 @@ values = [
   - The ends of the curve are automatically clamped to `0` and `10000`.
   - If a `multiplier` is also defined, the defined `output_nits` will be multiplied..
 
-### Blue Light Filter
+### D-Bus Interface
+`wlr-hdr-cal` uses D-Bus to interact with it at runtime
+
+#### Blue Light Filter
 - **Get:** `busctl --user get-property org.WlrHdrCal / org.WlrHdrCal Temperature`
 - **Set:** `busctl --user set-property org.WlrHdrCal / org.WlrHdrCal Temperature u 3800`
+
+#### Reload Configuration
+- **Reload:** `busctl --user call org.WlrHdrCal / org.WlrHdrCal ReloadConfig`
