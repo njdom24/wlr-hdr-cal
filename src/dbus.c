@@ -115,15 +115,18 @@ DBusHandlerResult handle_message(DBusConnection *conn, DBusMessage *msg, void *u
             return DBUS_HANDLER_RESULT_HANDLED;
         }
     } else if (dbus_message_is_method_call(msg, "org.WlrHdrCal", "ReloadConfig")) {
-        config_free(cfg);
-        config_sz = config_read(&cfg);
-        if (config_sz < 0) {
+        output_config *new_cfg = NULL;
+        int new_sz = config_read(&new_cfg);
+        if (new_sz < 0) {
             fprintf(stderr, "Failed to reload config\n");
             DBusMessage *reply = dbus_message_new_error(msg, DBUS_ERROR_FAILED, "Failed to read config file");
             dbus_connection_send(conn, reply, NULL);
             dbus_connection_flush(conn);
             dbus_message_unref(reply);
         } else {
+            config_free(cfg);
+            cfg = new_cfg;
+            config_sz = new_sz;
             printf("Config reloaded\n");
             refresh_all_outputs();
             DBusMessage *reply = dbus_message_new_method_return(msg);

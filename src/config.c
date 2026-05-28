@@ -37,8 +37,7 @@ int config_read(output_config **out) {
     }
 
     printf("Found %d monitor(s)\n\n", monitors.u.arr.size);
-    output_config *outputs = malloc(sizeof(*outputs) * monitors.u.arr.size);
-    *out = outputs;
+    output_config *outputs = calloc(monitors.u.arr.size, sizeof(*outputs));
 
     for (int i = 0; i < monitors.u.arr.size; i++) {
         toml_datum_t mon = monitors.u.arr.elem[i];
@@ -56,7 +55,7 @@ int config_read(output_config **out) {
             strncpy(outputs[i].name, name.u.s, sizeof(outputs[i].name) - 1);
             outputs[i].name[sizeof(outputs[i].name) - 1] = '\0';
         } else {
-            fprintf(stderr, "config_read: ""missing name for monitor %d\n", i);
+            fprintf(stderr, "config_read: missing name for monitor %d\n", i);
             continue;
         }
 
@@ -67,6 +66,11 @@ int config_read(output_config **out) {
             if (outputs[i].multiplier <= 0.0) {
                 fprintf(stderr, "config_read: multiplier must be > 0. Found %g\n", outputs[i].multiplier);
                 toml_free(result);
+                for (int k = 0; k <= i; k++) {
+                    free(outputs[k].input_nits);
+                    free(outputs[k].output_nits);
+                }
+                free(outputs);
                 return -1;
             }
             printf("  multiplier = %g\n", outputs[i].multiplier);
@@ -117,6 +121,11 @@ int config_read(output_config **out) {
                     if (curr > 0 && in <= outputs[i].input_nits[curr - 1]) {
                         fprintf(stderr, "config_read: input nits must be strictly increasing. Found %g after %g\n", in, outputs[i].input_nits[curr - 1]);
                         toml_free(result);
+                        for (int k = 0; k <= i; k++) {
+                            free(outputs[k].input_nits);
+                            free(outputs[k].output_nits);
+                        }
+                        free(outputs);
                         return -1;
                     }
                     outputs[i].input_nits[curr] = in;
@@ -159,6 +168,7 @@ int config_read(output_config **out) {
 
     toml_free(result);
 
+    *out = outputs;
     return monitors.u.arr.size;
 }
 
