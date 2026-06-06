@@ -37,11 +37,8 @@ static double pq_to_nits(double pq) {
 }
 
 // Idea: Say gamma ramp size is 4096. From an input nits value, we want to figure out where it belongs in the gamma ramp. For example, 0.5 in PQ should be at index 2048 in the ramp.
-//   We can do this for each input nits value and output nits value, and then interpolate the gamma ramp values in between. This way we can create a custom PQ curve that maps input nits to output nits.
-/*
-    Protocol defines the gamma ramp as an FD of size (gamma_size * 3 channels)
-    in order of Red, Green, Blue
-*/
+// We can do this for each input nits value and output nits value, and then interpolate the gamma ramp values in between. This way we can create a custom PQ curve that maps input nits to output nits.
+// Protocol defines the gamma ramp as an FD of size (gamma_size * 3 channels) in order of Red, Green, Blue
 void apply_gamma_ramp(output_info *o) {
     size_t lut_len = 0;
     double *input_nits = NULL;

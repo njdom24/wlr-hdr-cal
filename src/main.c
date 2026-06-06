@@ -185,7 +185,7 @@ int main(void) {
     };
     wl_registry_add_listener(registry, &registry_listener, NULL); // void *data unused
 
-    wl_display_roundtrip(display);   // collect globals
+    wl_display_roundtrip(display);  // collect globals
     wl_display_roundtrip(display);  // collect output events (may call global_remove when the server destroys globals)
 
     for (int i = 0; i < output_count; i++) {
