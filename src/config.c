@@ -7,6 +7,7 @@
 
 output_config *cfg = NULL;
 int config_sz = -1;
+bool verbose_logging = false;
 
 double toml_to_double(toml_datum_t d) {
     if (d.type == TOML_FP64)  return d.u.fp64;

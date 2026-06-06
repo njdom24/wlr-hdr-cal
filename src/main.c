@@ -160,7 +160,16 @@ static void handle_signal(int sig) {
     running = 0;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "-v") == 0) {
+            verbose_logging = true;
+        } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
+            printf("Usage: %s [-v]\n", argv[0]);
+            return 0;
+        }
+    }
+
     // Read from config file
     config_sz = config_read(&cfg);
     if(config_sz < 0) {
