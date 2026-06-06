@@ -36,7 +36,6 @@ DBusHandlerResult handle_message(DBusConnection *conn, DBusMessage *msg, void *u
             dbus_connection_flush(conn);
             dbus_message_unref(reply);
 
-            printf("GetProperty Temperature: %u\n", bluelight_temperature);
             return DBUS_HANDLER_RESULT_HANDLED;
         }
     } else if (dbus_message_is_method_call(msg, "org.freedesktop.DBus.Properties", "Set")) {
