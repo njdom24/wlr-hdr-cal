@@ -23,7 +23,6 @@ static struct wp_color_manager_v1 *color_manager = NULL;
 static void gamma_control_gamma_size(void *data, struct zwlr_gamma_control_v1 *control, uint32_t size) {
     output_info *info = data;
     info->gamma_size = size;
-    printf("  %s: gamma ramp size = %u\n", info->con_name, size);
 
     if (!info->cm_output && color_manager) {
         cm_init_output(color_manager, info);
@@ -161,7 +160,16 @@ static void handle_signal(int sig) {
     running = 0;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "-v") == 0) {
+            verbose_logging = true;
+        } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
+            printf("Usage: %s [-v]\n", argv[0]);
+            return 0;
+        }
+    }
+
     // Read from config file
     config_sz = config_read(&cfg);
     if(config_sz < 0) {
@@ -186,18 +194,13 @@ int main(void) {
     };
     wl_registry_add_listener(registry, &registry_listener, NULL); // void *data unused
 
-    wl_display_roundtrip(display);   // collect globals
+    wl_display_roundtrip(display);  // collect globals
     wl_display_roundtrip(display);  // collect output events (may call global_remove when the server destroys globals)
 
-    printf("Found %d display(s):\n", output_count);
     for (int i = 0; i < output_count; i++) {
         output_info *o = &outputs[i];
         if (!o->active) continue;
-        head_state *hs = get_head_state(o->con_name);
-        printf("  Display %d (%s): %s %s\n",
-               i, o->con_name, hs ? hs->make : "unknown", hs ? hs->model : "unknown");
     }
-    printf("------------------------------------------------------------------------------\n");
 
     if (!output_manager) {
         fprintf(stderr, "Compositor does not support zwlr_output_manager_v1\n");

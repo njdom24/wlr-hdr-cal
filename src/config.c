@@ -7,6 +7,7 @@
 
 output_config *cfg = NULL;
 int config_sz = -1;
+bool verbose_logging = false;
 
 double toml_to_double(toml_datum_t d) {
     if (d.type == TOML_FP64)  return d.u.fp64;
@@ -36,7 +37,6 @@ int config_read(output_config **out) {
         return -1;
     }
 
-    printf("Found %d monitor(s)\n\n", monitors.u.arr.size);
     output_config *outputs = calloc(monitors.u.arr.size, sizeof(*outputs));
 
     for (int i = 0; i < monitors.u.arr.size; i++) {
@@ -46,12 +46,9 @@ int config_read(output_config **out) {
             continue;
         }
 
-        printf("monitors[%d]:\n", i);
-
         // name
         toml_datum_t name = toml_get(mon, "name");
         if (name.type == TOML_STRING) {
-            printf("  name       = \"%s\"\n", name.u.s);
             strncpy(outputs[i].name, name.u.s, sizeof(outputs[i].name) - 1);
             outputs[i].name[sizeof(outputs[i].name) - 1] = '\0';
         } else {
@@ -73,16 +70,13 @@ int config_read(output_config **out) {
                 free(outputs);
                 return -1;
             }
-            printf("  multiplier = %g\n", outputs[i].multiplier);
         } else {
             outputs[i].multiplier = 1.0;
-            printf("  multiplier = 1.0 (default)\n");
         }
 
         // values = array of [lo, hi] pairs
         toml_datum_t values = toml_get(mon, "values");
         if (values.type == TOML_ARRAY) {
-            printf("  values     = [\n");
             int valid_count = 0;
             int first_valid = -1;
             int last_valid = -1;
@@ -108,7 +102,6 @@ int config_read(output_config **out) {
             if (clamp_start) {
                 outputs[i].input_nits[curr] = 0.0;
                 outputs[i].output_nits[curr] = 0.0;
-                printf("    [0, 0] (clamped),\n");
                 curr++;
             }
 
@@ -130,7 +123,6 @@ int config_read(output_config **out) {
                     }
                     outputs[i].input_nits[curr] = in;
                     outputs[i].output_nits[curr] = out;
-                    printf("    [%g, %g],\n", in, out);
                     curr++;
                 }
             }
@@ -140,14 +132,11 @@ int config_read(output_config **out) {
                 double out = 10000.0 * outputs[i].multiplier;
                 if (out > 10000.0) out = 10000.0;
                 outputs[i].output_nits[curr] = out;
-                printf("    [10000, %g] (clamped)\n", out);
                 curr++;
             }
 
             outputs[i].lut_len = curr;
-            printf("  ]\n");
         } else if (mult.type == TOML_FP64 || mult.type == TOML_INT64) {
-            printf("  values     = (generated from multiplier %g)\n", outputs[i].multiplier);
             int steps = 100;
             size_t sz = (steps + 1) * sizeof(double);
             outputs[i].input_nits = (double*) malloc(sz);
@@ -162,8 +151,6 @@ int config_read(output_config **out) {
             }
             outputs[i].lut_len = steps + 1;
         }
-
-        printf("\n");
     }
 
     toml_free(result);

@@ -2,6 +2,12 @@
 #define Config_h
 
 #include <stdlib.h>
+#include <stdbool.h>
+
+extern bool verbose_logging;
+
+#define DEBUG_PRINT(...) do { if (verbose_logging) printf(__VA_ARGS__); } while(0)
+#define DEBUG_EPRINT(...) do { if (verbose_logging) fprintf(stderr, __VA_ARGS__); } while(0)
 
 typedef struct {
     char name[64];
