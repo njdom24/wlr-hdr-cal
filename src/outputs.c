@@ -13,8 +13,6 @@ static int head_count = 0;
 
 static void head_name(void *data, struct zwlr_output_head_v1 *head, const char *name) {
     head_state *hs = data;
-
-    printf("[+] Output connected: %s\n", name);
     hs->name = strdup(name);
 }
 

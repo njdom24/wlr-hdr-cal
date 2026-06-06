@@ -95,20 +95,11 @@ void apply_gamma_ramp(output_info *o) {
     size_t size = sizeof(uint16_t) * o->gamma_size * 3;
     int fd = memfd_create("gamma-ramp", 0);
 
-    printf("%s: gamma_size=%u, fd size=%zu\n", o->con_name, o->gamma_size, size);
     if (ftruncate(fd, size) == -1) {
         fprintf(stderr, "failed to create gamma ramp for %s\n", o->con_name);
         return;
     }
     uint16_t *ramp = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-
-    for(int j = 0; j < lut_len; j++) {
-        double input_pq = nits_to_pq(input_nits[j]);
-        double output_pq = nits_to_pq(output_nits[j]);
-        double multiplier = output_pq / input_pq;
-        printf("  %f nits -> %f nits:\t %.4f PQ -> %.4f PQ\tRamp Index: %u\tRamp Multiplier: %.4f\tRamp Value: %u\n",
-                input_nits[j], output_nits[j], input_pq, output_pq, (uint32_t)(input_pq * o->gamma_size), multiplier, (uint16_t)(output_pq * multiplier * UINT16_MAX));
-    }
 
     // Convert to PQ vals 0..1
     double input_pq[lut_len]; // VLA size should be small...
@@ -213,7 +204,6 @@ static void info_tf_named(void *data, struct wp_image_description_info_v1 *info,
 
     o->is_hdr = (tf == WP_COLOR_MANAGER_V1_TRANSFER_FUNCTION_ST2084_PQ);
     o->tf_named = 1;
-    fprintf(stderr, "tf_named: %u\n", tf);
 }
 
 static void info_tf_power(void *data, struct wp_image_description_info_v1 *info, uint32_t eexp) { }
@@ -270,7 +260,6 @@ static void image_desc_failed(void *data, struct wp_image_description_v1 *desc, 
 }
 
 static void image_desc_ready(void *data, struct wp_image_description_v1 *desc, uint32_t identity) {
-    fprintf(stderr, "image description ready\n");
     output_info *o = data;
     struct wp_image_description_info_v1 *info = wp_image_description_v1_get_information(desc);
     o->image_info = info;
@@ -278,7 +267,6 @@ static void image_desc_ready(void *data, struct wp_image_description_v1 *desc, u
 }
 
 static void image_desc_ready2(void *data, struct wp_image_description_v1 *desc, uint32_t identity_hi, uint32_t identity_lo) {
-    fprintf(stderr, "image description ready2\n");
     output_info *o = data;
     struct wp_image_description_info_v1 *info = wp_image_description_v1_get_information(desc);
     o->image_info = info;
@@ -323,10 +311,7 @@ static void cm_supported_intent(void *data, struct wp_color_manager_v1 *cm, uint
 static void cm_supported_feature(void *data, struct wp_color_manager_v1 *cm, uint32_t feature) { }
 static void cm_supported_tf_named(void *data, struct wp_color_manager_v1 *cm, uint32_t tf) { }
 static void cm_supported_primaries_named(void *data, struct wp_color_manager_v1 *cm, uint32_t primaries) { }
-
-static void cm_manager_done(void *data, struct wp_color_manager_v1 *cm) {
-    fprintf(stderr, "cm_manager_done\n");
-}
+static void cm_manager_done(void *data, struct wp_color_manager_v1 *cm) { }
 
 const struct wp_color_manager_v1_listener color_manager_listener = {
     .supported_intent          = cm_supported_intent,
