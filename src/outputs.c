@@ -3,6 +3,7 @@
 #include <string.h>
 #include "outputs.h"
 #include "cm.h"
+#include "config.h"
 #include "wlr-output-management-unstable-v1-client-protocol.h"
 
 int output_count = 0;
@@ -29,7 +30,7 @@ static void head_mode(void *data, struct zwlr_output_head_v1 *head, struct zwlr_
 static void head_enabled(void *data, struct zwlr_output_head_v1 *head, int32_t enabled) {
     head_state *hs = data;
     hs->enabled = enabled;
-    printf("Enabled: %d\n", enabled);
+    DEBUG_PRINT("Output %s enabled: %d\n", hs->name, enabled);
 }
 static void head_current_mode(void *data, struct zwlr_output_head_v1 *head, struct zwlr_output_mode_v1 *mode) {}
 static void head_position(void *data, struct zwlr_output_head_v1 *head, int32_t x, int32_t y) {}
@@ -71,7 +72,7 @@ static void free_head_state(head_state *hs) {
 
 static void head_finished(void *data, struct zwlr_output_head_v1 *head) {
     head_state *hs = data;
-    printf("[-] Output disconnected: %s\n", hs->name ? hs->name : "(unknown)");
+    DEBUG_PRINT("Output disconnected: %s\n", hs->name ? hs->name : "(Unknown)");
     if (hs->index >= 0 && hs->index < 16) {
         heads[hs->index] = NULL;
     }
@@ -110,7 +111,7 @@ static void manager_head(void *data, struct zwlr_output_manager_v1 *mgr, struct 
     }
     if (hs->index == -1) {
         if (head_count >= 16) {
-            fprintf(stderr, "Max head count reached\n");
+            DEBUG_EPRINT("Max head count reached\n");
             free(hs);
             return;
         }
@@ -135,7 +136,7 @@ void free_outputs(void) {
 }
 
 static void manager_finished(void *data, struct zwlr_output_manager_v1 *mgr) {
-    fprintf(stderr, "manager_finished: Compositor shutting down?\n");
+    DEBUG_PRINT("manager_finished: Compositor shutting down?\n");
     free_outputs();
 }
 

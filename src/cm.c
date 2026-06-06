@@ -207,7 +207,7 @@ static void info_tf_power(void *data, struct wp_image_description_info_v1 *info,
 
 static void info_done(void *data, struct wp_image_description_info_v1 *info) {
     output_info *o = data;
-    fprintf(stderr, "info done, %s is_hdr=%d\n", o->con_name, o->is_hdr);
+    DEBUG_PRINT("%s: %s\n", o->con_name, o->is_hdr ? "HDR" : "SDR");
 
     if(o->is_hdr) {
         apply_gamma_ramp(o);
@@ -221,9 +221,8 @@ static void info_primaries(void *data, struct wp_image_description_info_v1 *info
 static void info_primaries_named(void *data, struct wp_image_description_info_v1 *info, uint32_t primaries) { }
 
 static void info_luminances(void *data, struct wp_image_description_info_v1 *info, uint32_t min_lum, uint32_t max_lum, uint32_t reference_lum) {
-    fprintf(stderr, "reference_lum=%d max_lum=%d\n", reference_lum, max_lum);
-
     output_info *o = data;
+    DEBUG_PRINT("%s luminances: Reference=%d, Max=%d\n", o->con_name, reference_lum, max_lum);
 
     if(!o->tf_named) {
         o->is_hdr = (reference_lum >= 203 || max_lum >= 10000);
@@ -333,5 +332,5 @@ void cm_init_output(struct wp_color_manager_v1 *color_manager, output_info *o) {
     o->cm_output = wp_color_manager_v1_get_output(color_manager, o->output);
     wp_color_management_output_v1_add_listener(o->cm_output, &cm_output_listener, o);
     fetch_image_description(o);
-    fprintf(stderr, "created listener for output %s\n", o->con_name);
+    DEBUG_PRINT("Created listener for output %s\n", o->con_name);
 }

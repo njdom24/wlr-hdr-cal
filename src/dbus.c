@@ -66,6 +66,7 @@ DBusHandlerResult handle_message(DBusConnection *conn, DBusMessage *msg, void *u
             if (dbus_message_iter_get_arg_type(&var_iter) == DBUS_TYPE_UINT32) {
                 uint32_t new_temperature;
                 dbus_message_iter_get_basic(&var_iter, &new_temperature);
+                DEBUG_PRINT("Set temperature: %u -> %u\n", bluelight_temperature, new_temperature);
                 bluelight_temperature = new_temperature;
                 refresh_all_outputs();
 
@@ -74,7 +75,6 @@ DBusHandlerResult handle_message(DBusConnection *conn, DBusMessage *msg, void *u
                 dbus_connection_flush(conn);
                 dbus_message_unref(reply);
 
-                printf("SetProperty Temperature <- %u\n", bluelight_temperature);
                 return DBUS_HANDLER_RESULT_HANDLED;
             } else {
                 DBusMessage *reply = dbus_message_new_error(msg, DBUS_ERROR_INVALID_ARGS, "Expected uint32");
@@ -126,7 +126,7 @@ DBusHandlerResult handle_message(DBusConnection *conn, DBusMessage *msg, void *u
             config_free(cfg);
             cfg = new_cfg;
             config_sz = new_sz;
-            printf("Config reloaded\n");
+            DEBUG_PRINT("Config reloaded\n");
             refresh_all_outputs();
             DBusMessage *reply = dbus_message_new_method_return(msg);
             dbus_connection_send(conn, reply, NULL);
